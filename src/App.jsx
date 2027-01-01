@@ -19,9 +19,15 @@ const stickers=[
 const steps=[['details','Who','Occasion'],['style','Wrap','Wrap'],['contents','Fill','Fill the box'],['letter','Letter','Letter'],['review','Review','Share']];
 const initial={to:'',from:'',note:'',occasion:'',custom:'',paper:'cream',ribbon:ribbons[1],items:[],letter:'',song:'',memory:false};
 const src=(s)=>s&&s.startsWith('blob:')?s:host+s;
+function GiftView({gift}){return <main className="shared-gift"><div className="shared-brand">unwrap<span>.</span>it</div><div className="shared-card"><div className="shared-box">🎁</div><p className="eyebrow">A LITTLE PARCEL FOR YOU</p><h1>{gift.to||'Someone special'}</h1><p className="shared-from">A gift from {gift.from||'someone who cares'}</p>{gift.note&&<blockquote>{gift.note}</blockquote>}{gift.items?.length>0&&<div className="shared-items">{gift.items.map((it,i)=><img key={i} src={src(it.src)} alt={it.label||'Keepsake'}/>)}</div>}{gift.letter&&<div className="shared-letter"><small>A NOTE FOR YOU</small><p>{gift.letter}</p><b>With love, {gift.from}</b></div>}<p className="shared-signoff">Made with a little bit of love. ♡</p></div></main>}
+
 function App(){
 const [d,setD]=useState(()=>{try{return {...initial,...JSON.parse(localStorage.getItem('unwrapit-draft')||'{}')}}catch{return initial}});
 const [step,setStep]=useState('details'),[sound,setSound]=useState(false),[modal,setModal]=useState(false),[toast,setToast]=useState(''),[link,setLink]=useState('');
+const sharedId=location.pathname.match(/^\/gift\/([A-Za-z0-9_-]+)\/?$/)?.[1];
+let sharedGift=null;
+if(sharedId){try{sharedGift=JSON.parse(localStorage.getItem('unwrapit-'+sharedId)||'null')}catch{sharedGift=null}}
+
 const file=useRef(null),index=steps.findIndex(s=>s[0]===step),paper=papers.find(p=>p[0]===d.paper)||papers[0],occasion=occasions.find(o=>o.id===d.occasion);
 const change=(v)=>setD(old=>({...old,...v}));
 useEffect(()=>{localStorage.setItem('unwrapit-draft',JSON.stringify(d))},[d]);
@@ -32,6 +38,7 @@ const next=()=>{if(step==='details'&&(!d.to.trim()||!d.from.trim()))return setTo
 const create=()=>{const id='gift-'+Math.random().toString(36).slice(2,10);localStorage.setItem('unwrapit-'+id,JSON.stringify(d));const u=location.origin+'/gift/'+id;setLink(u);setStep('done')};
 const copy=async()=>{try{await navigator.clipboard.writeText(link);setToast('Gift link copied!')}catch{setToast(link)}};
 const occasionName=d.occasion==='other'?d.custom:(occasion?.name||'A little surprise');
+if(sharedId)return sharedGift?<GiftView gift={sharedGift}/>:<main className="shared-gift"><div className="shared-card"><div className="shared-box">🎁</div><h1>This gift link isn’t available</h1><p>This gift may have been created in another browser or device.</p><a href="/create">Make a gift of your own</a></div></main>;
 return <div className="app">
 <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setStep('details')}}><span className="brand-icon"><Gift size={18}/></span>unwrap<span>.</span>it</a><div className="top-actions"><button className="sound" onClick={()=>setSound(!sound)}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>} Sound effects</button><button className="draft" onClick={()=>setModal(true)}>Draft options <ChevronDown size={15}/></button></div></header>
 {step==='done'?<main className="done"><div className="done-gift">🎁</div><p className="eyebrow">SEALED WITH A LITTLE LOVE</p><h1>Ready to share</h1><p>Your gift for <b>{d.to}</b> is wrapped up. Send the link whenever you’re ready.</p><div className="share"><span>{link}</span><button onClick={copy}><Copy size={16}/> Copy link</button></div><button className="primary" onClick={()=>{setD(initial);setStep('details');setLink('')}}>Create another gift <ArrowRight size={17}/></button><small className="notice">This demo saves gift data in this browser. A public recipient page and uploads require a backend.</small></main>:<main className="workspace">
